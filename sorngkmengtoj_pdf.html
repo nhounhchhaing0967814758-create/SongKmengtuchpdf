@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sorngkmengtoj.pdf — Convert Photos to PDF</title>
+  
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- jsPDF for 100% Client-Side PDF Generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              blue: '#3B82F6',
+              blueDark: '#2563EB',
+              blueLight: '#EFF6FF',
+              slate: '#1E293B',
+              bg: '#F8FAFC',
+              red: '#DC2626'
+            }
+          },
+          boxShadow: {
+            'soft': '0 10px 30px -5px rgba(15, 23, 42, 0.06)',
+            'btn': '0 6px 20px -3px rgba(59, 130, 246, 0.45)'
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-brand-bg text-brand-slate font-sans min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-700">
+
+  <!-- Toast Notification Container (Replaces alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="w-full bg-white/90 backdrop-blur-md border-b border-slate-100 sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Brand Logo & Title -->
+      <a href="#" onclick="resetApp(event)" class="flex items-center gap-2 group focus:outline-none">
+        <!-- Custom Corner-Fold Document Icon matching screenshot -->
+        <div class="relative w-8 h-8 flex items-center justify-center">
+          <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Top-left blue triangle accent -->
+            <path d="M4 13L13 4V11C13 12.1046 12.1046 13 11 13H4Z" fill="#3B82F6"/>
+            <!-- Main document body -->
+            <path d="M15 4H26C28.2091 4 30 5.79086 30 8V28C30 30.2091 28.2091 32 26 32H10C7.79086 32 6 30.2091 6 28V15H12C13.6569 15 15 13.6569 15 12V4Z" fill="#1E293B"/>
+            <!-- Inner white page lines -->
+            <rect x="11" y="19" width="14" height="2.2" rx="1.1" fill="#FFFFFF"/>
+            <rect x="11" y="24" width="9" height="2.2" rx="1.1" fill="#3B82F6"/>
+          </svg>
+        </div>
+        <span class="text-xl sm:text-2xl font-extrabold tracking-tight text-brand-slate">
+          Sorngkmengtoj<span class="text-brand-blue font-bold">.pdf</span>
+        </span>
+      </a>
+
+      <!-- Minimalist Hamburger Menu Button -->
+      <button id="menu-btn" aria-label="Open menu" class="p-2.5 rounded-xl text-brand-slate hover:bg-slate-100 active:bg-slate-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Slide-out Info Drawer & Backdrop -->
+  <div id="drawer-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden opacity-0 transition-opacity duration-200"></div>
+  <aside id="info-drawer" class="fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
+    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-brand-blue"></span>
+        <h2 class="font-bold text-lg text-brand-slate">About Sorngkmengtoj.pdf</h2>
+      </div>
+      <button id="close-drawer-btn" aria-label="Close menu" class="p-2 rounded-xl text-slate-500 hover:text-brand-slate hover:bg-slate-100 transition-colors">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="p-5 overflow-y-auto flex-1 space-y-6 text-sm text-slate-600">
+      <!-- Privacy Badge -->
+      <div class="bg-blue-50/80 border border-blue-100 rounded-2xl p-4">
+        <div class="flex items-center gap-2.5 text-brand-blue font-semibold mb-1.5">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+          </svg>
+          <span>100% Private & Client-Side</span>
+        </div>
+        <p class="text-slate-600 leading-relaxed text-xs">
+          Your photos never leave your device. All conversion happens directly inside your browser—zero server uploads, instant speed, and complete privacy.
+        </p>
+      </div>
+
+      <!-- How It Works -->
+      <div>
+        <h3 class="font-bold text-brand-slate uppercase tracking-wider text-xs mb-3">How It Works</h3>
+        <ol class="space-y-3">
+          <li class="flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-blue-100 text-brand-blue font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <span><strong>Upload Photos:</strong> Tap Upload or drag & drop your images into the dropzone.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-blue-100 text-brand-blue font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <span><strong>Arrange & Rotate:</strong> Reorder pages, rotate sideways photos, and choose page size or margins.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-blue-100 text-brand-blue font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <span><strong>Download PDF:</strong> Tap Convert to PDF to immediately save your combined document.</span>
+          </li>
+        </ol>
+      </div>
+
+      <!-- Supported Formats -->
+      <div>
+        <h3 class="font-bold text-brand-slate uppercase tracking-wider text-xs mb-2.5">Supported Image Formats</h3>
+        <div class="flex flex-wrap gap-1.5">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium text-xs">JPG / JPEG</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium text-xs">PNG</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium text-xs">WebP</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium text-xs">GIF</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium text-xs">BMP</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-4 border-t border-slate-100 text-center text-xs text-slate-400">
+      Sorngkmengtoj.pdf &bull; Fast Photo-to-PDF Tool
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 pb-14 flex flex-col items-center">
+    
+    <!-- Hero Tagline -->
+    <div class="text-center mb-7 sm:mb-9 max-w-lg">
+      <h1 class="text-lg sm:text-2xl font-semibold text-brand-slate tracking-tight">
+        Say goodbye to scattered photo files.
+      </h1>
+      <p id="sub-tagline" class="text-xs sm:text-sm text-slate-500 mt-1.5">
+        Combine multiple images into a crisp, shareable PDF in seconds.
+      </p>
+    </div>
+
+    <!-- Hidden File Input -->
+    <input id="file-input" type="file" accept="image/*" multiple class="hidden" />
+
+    <!-- STATE 1: Initial Dropzone View (Inspired by PDF Leader Screenshot) -->
+    <section id="dropzone-section" class="w-full max-w-md mx-auto transition-all duration-300">
+      <!-- Outer Card with Top-Left Blue Corner Accent -->
+      <div id="dropzone-card" role="button" tabindex="0" aria-label="Upload photos by clicking or dragging and dropping"
+           class="relative bg-white rounded-[32px] p-4 sm:p-5 shadow-soft border border-slate-100 cursor-pointer group transition-all duration-200 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-200">
+        
+        <!-- Top-Left Distinctive Blue Triangle Accent (matching screenshot) -->
+        <div class="absolute top-3.5 left-3.5 w-20 h-20 sm:w-24 sm:h-24 pointer-events-none z-10 transition-transform duration-300 group-hover:scale-105">
+          <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full drop-shadow-xs">
+            <path d="M12 88C6.47715 88 3.71142 81.3229 7.61666 77.4176L77.4176 7.61666C81.3229 3.71142 88 6.47715 88 12V76C88 82.6274 82.6274 88 76 88H12Z" fill="#3B82F6"/>
+          </svg>
+        </div>
+
+        <!-- Inner Dashed Drop Area -->
+        <div id="dropzone-inner" class="relative rounded-[24px] border-2 border-dashed border-blue-300 group-hover:border-brand-blue bg-white group-hover:bg-blue-50/20 px-6 pt-8 pb-7 flex flex-col items-center text-center transition-colors duration-200">
+          
+          <!-- Document Icon with Red PDF Badge -->
+          <div class="mb-5 mt-1 transform transition-transform duration-300 group-hover:-translate-y-1">
+            <svg class="w-24 h-28 sm:w-28 sm:h-32" viewBox="0 0 112 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Document Outline -->
+              <path d="M22 10H74L98 34V112C98 117.523 93.5228 122 88 122H22C16.4772 122 12 117.523 12 112V20C12 14.4772 16.4772 10 22 10Z" fill="#FFFFFF" stroke="#3B82F6" stroke-width="2.5"/>
+              <!-- Folded Top-Right Corner -->
+              <path d="M74 10V28C74 31.3137 76.6863 34 80 34H98" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Red PDF Pill Badge -->
+              <rect x="24" y="52" width="62" height="28" rx="9" fill="#DC2626"/>
+              <text x="55" y="71" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="800" font-size="16" letter-spacing="0.06em">PDF</text>
+            </svg>
+          </div>
+
+          <!-- Primary Prompt Text -->
+          <p class="text-base sm:text-lg font-semibold text-brand-slate">
+            Drag &amp; drop your files here
+          </p>
+
+          <!-- Circular "or" Divider -->
+          <div class="my-4 w-11 h-11 rounded-full border border-slate-200 bg-white flex items-center justify-center text-sm font-medium text-slate-500 shadow-2xs">
+            or
+          </div>
+
+          <!-- Prominent Rounded Blue Upload Button -->
+          <button type="button" id="upload-trigger-btn"
+                  class="w-full max-w-[230px] py-3.5 px-6 rounded-full bg-brand-blue hover:bg-brand-blueDark active:scale-[0.98] text-white font-semibold text-base shadow-btn flex items-center justify-center gap-2.5 transition-all duration-150">
+            <!-- Upload Tray + Arrow Icon matching screenshot -->
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>Upload</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Feature Checklist Below Dropzone (Matching Screenshot) -->
+      <ul class="mt-8 space-y-3.5 px-2 sm:px-4 max-w-sm mx-auto">
+        <li class="flex items-center gap-3.5 text-brand-slate font-medium text-sm sm:text-base">
+          <span class="w-6 h-6 rounded-lg border-2 border-brand-blue bg-white text-brand-blue flex items-center justify-center shrink-0">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
+            </svg>
+          </span>
+          <span>Work with JPG, PNG, and more</span>
+        </li>
+        <li class="flex items-center gap-3.5 text-brand-slate font-medium text-sm sm:text-base">
+          <span class="w-6 h-6 rounded-lg border-2 border-brand-blue bg-white text-brand-blue flex items-center justify-center shrink-0">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
+            </svg>
+          </span>
+          <span>Use on desktop &amp; mobile</span>
+        </li>
+        <li class="flex items-center gap-3.5 text-brand-slate font-medium text-sm sm:text-base">
+          <span class="w-6 h-6 rounded-lg border-2 border-brand-blue bg-white text-brand-blue flex items-center justify-center shrink-0">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
+            </svg>
+          </span>
+          <span>Get high-quality results every time</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- STATE 2: Workspace View (Appears once photos are uploaded) -->
+    <section id="workspace-section" class="w-full hidden space-y-5">
+      
+      <!-- Top Action Bar -->
+      <div class="bg-white rounded-2xl p-4 shadow-soft border border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span id="photo-count-badge" class="px-3 py-1 rounded-full bg-blue-50 text-brand-blue font-bold text-xs sm:text-sm">
+            0 Photos
+          </span>
+          <span class="text-xs text-slate-400 hidden sm:inline">Drag or use arrows to reorder pages</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="add-more-btn"
+                  class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-blue font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
+            </svg>
+            <span>Add More Photos</span>
+          </button>
+          <button type="button" id="clear-all-btn"
+                  class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 font-semibold text-xs sm:text-sm transition-colors">
+            Clear All
+          </button>
+        </div>
+      </div>
+
+      <!-- PDF Settings Bar -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-soft border border-slate-100">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3.5 flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-brand-blue" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M7.84 1.804A1 1 0 018.82 1h2.36a1 1 0 01.98.804l.331 1.652a6.993 6.993 0 011.929 1.115l1.598-.54a1 1 0 011.186.447l1.18 2.044a1 1 0 01-.205 1.251l-1.267 1.113a7.047 7.047 0 010 2.228l1.267 1.113a1 1 0 01.206 1.25l-1.18 2.045a1 1 0 01-1.187.447l-1.598-.54a6.993 6.993 0 01-1.929 1.115l-.33 1.652a1 1 0 01-.98.804H8.82a1 1 0 01-.98-.804l-.331-1.652a6.993 6.993 0 01-1.929-1.115l-1.598.54a1 1 0 01-1.186-.447l-1.18-2.044a1 1 0 01.205-1.251l1.267-1.114a7.05 7.05 0 010-2.227L1.821 7.773a1 1 0 01-.206-1.25l1.18-2.045a1 1 0 011.187-.447l1.598.54A6.993 6.993 0 017.51 3.456l.33-1.652zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd" />
+          </svg>
+          <span>PDF Output Settings</span>
+        </h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <!-- Custom Filename -->
+          <div class="sm:col-span-2 lg:col-span-1">
+            <label for="pdf-filename" class="block text-xs font-semibold text-slate-600 mb-1">File Name</label>
+            <input type="text" id="pdf-filename" value="Sorngkmengtoj-merged.pdf" placeholder="Sorngkmengtoj-merged.pdf"
+                   class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium text-brand-slate focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-blue-100" />
+          </div>
+
+          <!-- Page Size -->
+          <div>
+            <label for="pdf-pagesize" class="block text-xs font-semibold text-slate-600 mb-1">Page Size</label>
+            <select id="pdf-pagesize"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium text-brand-slate bg-white focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-blue-100">
+              <option value="fit" selected>Fit to Image</option>
+              <option value="a4">A4 (210 × 297 mm)</option>
+              <option value="letter">Letter (8.5 × 11 in)</option>
+            </select>
+          </div>
+
+          <!-- Orientation -->
+          <div>
+            <label for="pdf-orientation" class="block text-xs font-semibold text-slate-600 mb-1">Orientation</label>
+            <select id="pdf-orientation"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium text-brand-slate bg-white focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-blue-100">
+              <option value="auto" selected>Auto (Match Photo)</option>
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </div>
+
+          <!-- Margin -->
+          <div>
+            <label for="pdf-margin" class="block text-xs font-semibold text-slate-600 mb-1">Page Margin</label>
+            <select id="pdf-margin"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium text-brand-slate bg-white focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-blue-100">
+              <option value="none" selected>None (Full Bleed)</option>
+              <option value="small">Small (10 mm)</option>
+              <option value="medium">Medium (20 mm)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Photo Thumbnails Grid -->
+      <div id="photo-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        <!-- Photo cards injected dynamically via JS -->
+      </div>
+
+      <!-- Convert & Download Action Card -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-soft border border-slate-100 flex flex-col items-center text-center">
+        <button type="button" id="convert-btn"
+                class="w-full sm:w-auto min-w-[260px] py-4 px-8 rounded-full bg-brand-blue hover:bg-brand-blueDark active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-btn flex items-center justify-center gap-3 transition-all duration-150">
+          <svg id="convert-icon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <path d="M12 18v-6"></path>
+            <path d="M9 15l3 3 3-3"></path>
+          </svg>
+          <span id="convert-btn-text">Convert to PDF</span>
+        </button>
+
+        <!-- Success Banner (Shown after conversion) -->
+        <div id="success-banner" class="hidden mt-5 w-full max-w-md bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 text-emerald-800 text-left">
+            <span class="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
+              </svg>
+            </span>
+            <div>
+              <p class="font-bold text-sm">PDF Ready &amp; Downloaded!</p>
+              <p id="success-file-info" class="text-xs text-emerald-700">Sorngkmengtoj-merged.pdf</p>
+            </div>
+          </div>
+          <button type="button" id="download-again-btn"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shrink-0 transition-colors">
+            Download Again
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Subtle Footer -->
+  <footer class="w-full py-5 text-center text-xs text-slate-400 border-t border-slate-100 bg-white/60">
+    <p>&copy; <span id="year"></span> Sorngkmengtoj.pdf &mdash; 100% Client-Side Photo to PDF Converter</p>
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    /**
+     * Sorngkmengtoj.pdf — Client-Side Photos to PDF Converter
+     * Handles image loading, EXIF-safe canvas rendering, rotation, reordering, and jsPDF generation.
+     */
+    (function () {
+      // Set current year in footer
+      document.getElementById('year').textContent = new Date().getFullYear();
+
+      // Application State
+      let photos = []; // Array of { id, file, name, sizeText, width, height, dataUrl, rotation }
+      let lastGeneratedBlobUrl = null;
+      let lastGeneratedFilename = 'Sorngkmengtoj-merged.pdf';
+
+      // DOM Elements
+      const fileInput = document.getElementById('file-input');
+      const dropzoneSection = document.getElementById('dropzone-section');
+      const dropzoneCard = document.getElementById('dropzone-card');
+      const dropzoneInner = document.getElementById('dropzone-inner');
+      const uploadTriggerBtn = document.getElementById('upload-trigger-btn');
+      const workspaceSection = document.getElementById('workspace-section');
+      const photoGrid = document.getElementById('photo-grid');
+      const photoCountBadge = document.getElementById('photo-count-badge');
+      const addMoreBtn = document.getElementById('add-more-btn');
+      const clearAllBtn = document.getElementById('clear-all-btn');
+      const convertBtn = document.getElementById('convert-btn');
+      const convertBtnText = document.getElementById('convert-btn-text');
+      const successBanner = document.getElementById('success-banner');
+      const successFileInfo = document.getElementById('success-file-info');
+      const downloadAgainBtn = document.getElementById('download-again-btn');
+
+      // Settings Inputs
+      const filenameInput = document.getElementById('pdf-filename');
+      const pageSizeSelect = document.getElementById('pdf-pagesize');
+      const orientationSelect = document.getElementById('pdf-orientation');
+      const marginSelect = document.getElementById('pdf-margin');
+
+      // Drawer Elements
+      const menuBtn = document.getElementById('menu-btn');
+      const closeDrawerBtn = document.getElementById('close-drawer-btn');
+      const infoDrawer = document.getElementById('info-drawer');
+      const drawerBackdrop = document.getElementById('drawer-backdrop');
+
+      /**
+       * Custom Non-Blocking Toast Notification (Replaces alert())
+       */
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colors = {
+          info: 'bg-brand-slate text-white',
+          error: 'bg-red-600 text-white',
+          success: 'bg-emerald-600 text-white'
+        };
+        toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+        toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('translate-y-2', 'opacity-0');
+          setTimeout(() => toast.remove(), 300);
+        }, 3500);
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      /**
+       * Format byte sizes cleanly
+       */
+      function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+      }
+
+      /**
+       * Drawer Open/Close Controls
+       */
+      function openDrawer() {
+        drawerBackdrop.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          drawerBackdrop.classList.remove('opacity-0');
+          infoDrawer.classList.remove('translate-x-full');
+        });
+      }
+
+      function closeDrawer() {
+        drawerBackdrop.classList.add('opacity-0');
+        infoDrawer.classList.add('translate-x-full');
+        setTimeout(() => {
+          drawerBackdrop.classList.add('hidden');
+        }, 300);
+      }
+
+      menuBtn.addEventListener('click', openDrawer);
+      closeDrawerBtn.addEventListener('click', closeDrawer);
+      drawerBackdrop.addEventListener('click', closeDrawer);
+
+      /**
+       * Reset Application back to initial dropzone
+       */
+      window.resetApp = function (e) {
+        if (e) e.preventDefault();
+        photos = [];
+        if (lastGeneratedBlobUrl) {
+          URL.revokeObjectURL(lastGeneratedBlobUrl);
+          lastGeneratedBlobUrl = null;
+        }
+        successBanner.classList.add('hidden');
+        renderWorkspace();
+      };
+
+      /**
+       * Trigger File Picker
+       */
+      dropzoneCard.addEventListener('click', () => fileInput.click());
+      dropzoneCard.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+      uploadTriggerBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        fileInput.click();
+      });
+      addMoreBtn.addEventListener('click', () => fileInput.click());
+
+      clearAllBtn.addEventListener('click', () => {
+        photos = [];
+        successBanner.classList.add('hidden');
+        renderWorkspace();
+        showToast('All photos cleared');
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          handleFiles(e.target.files);
+          fileInput.value = ''; // Allow re-selecting the same file
+        }
+      });
+
+      /**
+       * Drag and Drop Handling (both on dropzone and entire window when workspace is open)
+       */
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((eventName) => {
+        dropzoneCard.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        });
+      });
+
+      ['dragenter', 'dragover'].forEach((eventName) => {
+        dropzoneCard.addEventListener(eventName, () => {
+          dropzoneInner.classList.add('border-brand-blue', 'bg-blue-50/60', 'scale-[1.01]');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((eventName) => {
+        dropzoneCard.addEventListener(eventName, () => {
+          dropzoneInner.classList.remove('border-brand-blue', 'bg-blue-50/60', 'scale-[1.01]');
+        });
+      });
+
+      dropzoneCard.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length > 0) {
+          handleFiles(dt.files);
+        }
+      });
+
+      // Also support dropping additional files anywhere on the workspace
+      workspaceSection.addEventListener('dragover', (e) => e.preventDefault());
+      workspaceSection.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          handleFiles(e.dataTransfer.files);
+        }
+      });
+
+      /**
+       * Process Uploaded Image Files
+       */
+      async function handleFiles(fileList) {
+        const filesArray = Array.from(fileList);
+        let invalidCount = 0;
+        const validFiles = filesArray.filter((file) => {
+          const isImg = file.type.startsWith('image/');
+          if (!isImg) invalidCount++;
+          return isImg;
+        });
+
+        if (invalidCount > 0) {
+          showToast(`Skipped ${invalidCount} non-image file${invalidCount > 1 ? 's' : ''}. Only images are supported.`, 'error');
+        }
+
+        if (validFiles.length === 0) return;
+
+        successBanner.classList.add('hidden');
+
+        for (const file of validFiles) {
+          try {
+            const photoObj = await readImageFile(file);
+            photos.push(photoObj);
+          } catch (err) {
+            console.error('Error reading image:', err);
+            showToast(`Could not load "${file.name}"`, 'error');
+          }
+        }
+
+        renderWorkspace();
+        showToast(`Added ${validFiles.length} photo${validFiles.length > 1 ? 's' : ''}`, 'success');
+      }
+
+      /**
+       * Reads a File into a DataURL and extracts natural image dimensions
+       */
+      function readImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            const img = new Image();
+            img.onload = () => {
+              resolve({
+                id: 'photo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                file,
+                name: file.name,
+                sizeText: formatBytes(file.size),
+                width: img.naturalWidth,
+                height: img.naturalHeight,
+                dataUrl: event.target.result,
+                rotation: 0
+              });
+            };
+            img.onerror = reject;
+            img.src = event.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      /**
+       * Render Workspace vs Initial Dropzone
+       */
+      function renderWorkspace() {
+        if (photos.length === 0) {
+          dropzoneSection.classList.remove('hidden');
+          workspaceSection.classList.add('hidden');
+          return;
+        }
+
+        dropzoneSection.classList.add('hidden');
+        workspaceSection.classList.remove('hidden');
+        photoCountBadge.textContent = `${photos.length} Photo${photos.length > 1 ? 's' : ''}`;
+
+        photoGrid.innerHTML = '';
+
+        photos.forEach((photo, index) => {
+          const isFirst = index === 0;
+          const isLast = index === photos.length - 1;
+
+          // Calculate displayed dimensions based on rotation
+          const isSwapped = photo.rotation % 180 !== 0;
+          const dispW = isSwapped ? photo.height : photo.width;
+          const dispH = isSwapped ? photo.width : photo.height;
+
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded-2xl border border-slate-100 shadow-soft overflow-hidden flex flex-col transition-all duration-200 hover:border-blue-200';
+          card.innerHTML = `
+            <!-- Image Preview Box -->
+            <div class="relative aspect-[4/3] bg-slate-100/80 flex items-center justify-center p-3 overflow-hidden">
+              <!-- Page Number Badge -->
+              <span class="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-lg bg-brand-slate/85 backdrop-blur-xs text-white font-bold text-xs shadow-xs">
+                Page ${index + 1}
+              </span>
+
+              <!-- Remove Button -->
+              <button type="button" data-action="remove" data-index="${index}" aria-label="Remove photo"
+                      class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-lg bg-white/90 hover:bg-red-500 text-slate-600 hover:text-white shadow-xs flex items-center justify-center transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                  <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+                </svg>
+              </button>
+
+              <!-- Thumbnail Image with Rotation Transform -->
+              <img src="${photo.dataUrl}" alt="${escapeHtml(photo.name)}"
+                   style="transform: rotate(${photo.rotation}deg);"
+                   class="max-w-full max-h-full object-contain rounded-lg transition-transform duration-200" />
+            </div>
+
+            <!-- Metadata & Controls -->
+            <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-brand-slate truncate" title="${escapeHtml(photo.name)}">
+                  ${escapeHtml(photo.name)}
+                </p>
+                <p class="text-[11px] text-slate-400 mt-0.5">
+                  ${dispW} &times; ${dispH} px &bull; ${photo.sizeText}
+                </p>
+              </div>
+
+              <!-- Action Buttons: Move Left, Move Right, Rotate -->
+              <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100">
+                <div class="flex items-center gap-1">
+                  <button type="button" data-action="prev" data-index="${index}" ${isFirst ? 'disabled' : ''}
+                          title="Move earlier" aria-label="Move page earlier"
+                          class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-brand-blue hover:border-blue-200 disabled:opacity-35 disabled:pointer-events-none transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                  <button type="button" data-action="next" data-index="${index}" ${isLast ? 'disabled' : ''}
+                          title="Move later" aria-label="Move page later"
+                          class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-brand-blue hover:border-blue-200 disabled:opacity-35 disabled:pointer-events-none transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                </div>
+
+                <button type="button" data-action="rotate" data-index="${index}"
+                        title="Rotate 90 degrees clockwise" aria-label="Rotate 90 degrees"
+                        class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-brand-blue hover:border-blue-200 text-xs font-semibold flex items-center gap-1 transition-colors">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                    <path d="M21 3v5h-5" />
+                  </svg>
+                  <span>Rotate</span>
+                </button>
+              </div>
+            </div>
+          `;
+
+          photoGrid.appendChild(card);
+        });
+      }
+
+      /**
+       * Event Delegation for Photo Card Controls
+       */
+      photoGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+
+        const action = btn.dataset.action;
+        const idx = parseInt(btn.dataset.index, 10);
+        if (isNaN(idx) || idx < 0 || idx >= photos.length) return;
+
+        successBanner.classList.add('hidden');
+
+        if (action === 'remove') {
+          photos.splice(idx, 1);
+          renderWorkspace();
+        } else if (action === 'prev' && idx > 0) {
+          [photos[idx - 1], photos[idx]] = [photos[idx], photos[idx - 1]];
+          renderWorkspace();
+        } else if (action === 'next' && idx < photos.length - 1) {
+          [photos[idx + 1], photos[idx]] = [photos[idx], photos[idx + 1]];
+          renderWorkspace();
+        } else if (action === 'rotate') {
+          photos[idx].rotation = (photos[idx].rotation + 90) % 360;
+          renderWorkspace();
+        }
+      });
+
+      /**
+       * Renders an image onto an off-screen HTML5 Canvas applying rotation
+       * and normalizes format to high-quality JPEG/PNG for reliable jsPDF embedding.
+       */
+      function renderRotatedImageToCanvas(photo) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            const angle = photo.rotation % 360;
+            const swap = angle === 90 || angle === 270;
+            const canvas = document.createElement('canvas');
+            canvas.width = swap ? img.naturalHeight : img.naturalWidth;
+            canvas.height = swap ? img.naturalWidth : img.naturalHeight;
+
+            const ctx = canvas.getContext('2d');
+            // Fill white background so transparent PNGs/WebPs don't turn black in JPEG
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate((angle * Math.PI) / 180);
+            ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+            ctx.restore();
+
+            const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+            resolve({
+              dataUrl: jpegDataUrl,
+              width: canvas.width,
+              height: canvas.height
+            });
+          };
+          img.onerror = reject;
+          img.src = photo.dataUrl;
+        });
+      }
+
+      /**
+       * Convert All Photos into a Multi-Page PDF via jsPDF
+       */
+      convertBtn.addEventListener('click', async () => {
+        if (photos.length === 0) {
+          showToast('Please upload at least one photo first.', 'error');
+          return;
+        }
+
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('PDF engine is still loading. Please try again in a moment.', 'error');
+          return;
+        }
+
+        // UI Loading State
+        convertBtn.disabled = true;
+        convertBtn.classList.add('opacity-80', 'cursor-wait');
+        convertBtnText.textContent = 'Creating PDF...';
+
+        try {
+          const { jsPDF } = window.jspdf;
+          const pageSizeMode = pageSizeSelect.value; // 'fit' | 'a4' | 'letter'
+          const orientationMode = orientationSelect.value; // 'auto' | 'portrait' | 'landscape'
+          const marginMode = marginSelect.value; // 'none' | 'small' | 'medium'
+
+          const marginMmMap = { none: 0, small: 10, medium: 20 };
+          const marginMm = marginMmMap[marginMode] ?? 0;
+
+          let pdf = null;
+
+          for (let i = 0; i < photos.length; i++) {
+            const processed = await renderRotatedImageToCanvas(photos[i]);
+            const imgW = processed.width;
+            const imgH = processed.height;
+            const isLandscapeImg = imgW > imgH;
+
+            // Determine Page Orientation
+            let pageOrientation = 'portrait';
+            if (orientationMode === 'portrait') {
+              pageOrientation = 'portrait';
+            } else if (orientationMode === 'landscape') {
+              pageOrientation = 'landscape';
+            } else {
+              pageOrientation = isLandscapeImg ? 'landscape' : 'portrait';
+            }
+
+            // Determine Page Format (in mm)
+            let pageFormat;
+            if (pageSizeMode === 'fit') {
+              // Convert pixels to mm at 96 DPI (1 px = 0.264583 mm) + margins
+              const pxToMm = 0.264583;
+              const contentW = imgW * pxToMm;
+              const contentH = imgH * pxToMm;
+              pageFormat = [contentW + marginMm * 2, contentH + marginMm * 2];
+              // Force orientation to match the exact aspect of the custom page
+              pageOrientation = pageFormat[0] > pageFormat[1] ? 'landscape' : 'portrait';
+            } else {
+              pageFormat = pageSizeMode; // 'a4' or 'letter'
+            }
+
+            if (i === 0) {
+              pdf = new jsPDF({
+                orientation: pageOrientation,
+                unit: 'mm',
+                format: pageFormat,
+                compress: true
+              });
+            } else {
+              pdf.addPage(pageFormat, pageOrientation);
+            }
+
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+
+            const availW = Math.max(1, pageWidth - marginMm * 2);
+            const availH = Math.max(1, pageHeight - marginMm * 2);
+
+            // Fit image proportionally inside available area
+            const imgRatio = imgW / imgH;
+            const boxRatio = availW / availH;
+
+            let drawW, drawH;
+            if (imgRatio > boxRatio) {
+              drawW = availW;
+              drawH = availW / imgRatio;
+            } else {
+              drawH = availH;
+              drawW = availH * imgRatio;
+            }
+
+            const offsetX = marginMm + (availW - drawW) / 2;
+            const offsetY = marginMm + (availH - drawH) / 2;
+
+            pdf.addImage(processed.dataUrl, 'JPEG', offsetX, offsetY, drawW, drawH, undefined, 'FAST');
+          }
+
+          // Sanitize output filename
+          let rawName = filenameInput.value.trim() || 'Sorngkmengtoj-merged.pdf';
+          if (!rawName.toLowerCase().endsWith('.pdf')) {
+            rawName += '.pdf';
+          }
+          lastGeneratedFilename = rawName;
+
+          // Create Blob URL and trigger download
+          if (lastGeneratedBlobUrl) {
+            URL.revokeObjectURL(lastGeneratedBlobUrl);
+          }
+          const pdfBlob = pdf.output('blob');
+          lastGeneratedBlobUrl = URL.createObjectURL(pdfBlob);
+
+          triggerDownload(lastGeneratedBlobUrl, lastGeneratedFilename);
+
+          // Show Success State
+          successFileInfo.textContent = `${lastGeneratedFilename} (${photos.length} page${photos.length > 1 ? 's' : ''})`;
+          successBanner.classList.remove('hidden');
+          showToast('PDF created successfully!', 'success');
+        } catch (err) {
+          console.error('PDF Generation Error:', err);
+          showToast('Something went wrong while generating your PDF.', 'error');
+        } finally {
+          convertBtn.disabled = false;
+          convertBtn.classList.remove('opacity-80', 'cursor-wait');
+          convertBtnText.textContent = 'Convert to PDF';
+        }
+      });
+
+      function triggerDownload(url, filename) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      downloadAgainBtn.addEventListener('click', () => {
+        if (lastGeneratedBlobUrl) {
+          triggerDownload(lastGeneratedBlobUrl, lastGeneratedFilename);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
